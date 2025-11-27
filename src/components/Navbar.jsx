@@ -2,6 +2,8 @@ import React, { useState, useEffect } from 'react';
 
 const Navbar = () => {
   const [isOpen, setIsOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
+  const [activeSection, setActiveSection] = useState('home');
 
   const navLinks = [
     { name: 'Home', href: '#home' },
@@ -11,113 +13,180 @@ const Navbar = () => {
     { name: 'Contact', href: '#contact' },
   ];
 
+  // Track scroll for navbar background
+  useEffect(() => {
+    const handleScroll = () => {
+      setScrolled(window.scrollY > 20);
+      
+      // Update active section based on scroll position
+      const sections = navLinks.map(link => link.href.substring(1));
+      for (const section of sections.reverse()) {
+        const element = document.getElementById(section);
+        if (element) {
+          const rect = element.getBoundingClientRect();
+          if (rect.top <= 100) {
+            setActiveSection(section);
+            break;
+          }
+        }
+      }
+    };
+    
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, []);
+
   const handleClick = (e, href) => {
     e.preventDefault();
     const element = document.querySelector(href);
     element?.scrollIntoView({ behavior: 'smooth' });
+    setIsOpen(false);
   };
 
-  const [theme, setTheme] = useState(() => {
-    try {
-      return localStorage.getItem('theme') || (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
-    } catch { return 'light'; }
-  });
-
-  useEffect(() => {
-    const root = document.documentElement;
-    if (theme === 'dark') {
-      root.classList.add('dark');
-      document.body.classList.add('dark');
-    } else {
-      root.classList.remove('dark');
-      document.body.classList.remove('dark');
-    }
-    try { localStorage.setItem('theme', theme); } catch (e) {}
-  }, [theme]);
-
   return (
-    <nav className="fixed w-full bg-white/90 backdrop-blur-lg shadow-md z-50 border-b border-gray-100">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between h-16">
-          <div className="shrink-0">
-            <a href="#home" onClick={(e) => handleClick(e, '#home')} className="text-2xl font-bold text-primary hover:scale-110 transition-transform inline-block">DT</a>
-          </div>
-          <div className="hidden md:flex items-center space-x-6">
-            <div className="ml-6 flex items-baseline space-x-4">
-              {navLinks.map((link) => (
-                <a
-                  key={link.name}
-                  href={link.href}
-                  onClick={(e) => handleClick(e, link.href)}
-                  className="text-secondary hover:text-primary px-3 py-2 rounded-md text-sm font-medium transition-all duration-300 hover:bg-gray-100 relative group"
-                >
-                  {link.name}
-                  <span className="absolute bottom-0 left-0 w-0 h-0.5 bg-primary group-hover:w-full transition-all duration-300"></span>
-                </a>
-              ))}
+    <>
+      <nav className={`fixed w-full z-50 transition-all duration-300 ${
+        scrolled 
+          ? 'bg-white/95 shadow-lg shadow-gray-200/50 border-b border-gray-100' 
+          : 'bg-transparent'
+      }`}>
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex items-center justify-between h-20">
+            {/* Logo */}
+            <a 
+              href="#home" 
+              onClick={(e) => handleClick(e, '#home')} 
+              className="group relative flex items-center gap-3"
+            >
+              <div className="relative">
+                <div className="w-10 h-10 rounded-xl bg-gray-900 flex items-center justify-center text-white font-bold text-lg group-hover:scale-110 group-hover:rotate-3 transition-all duration-300 shadow-lg shadow-gray-900/20">
+                  DT
+                </div>
+                <div className="absolute -bottom-1 -right-1 w-3 h-3 rounded-full bg-green-500 border-2 border-white"></div>
+              </div>
+              <div className="hidden sm:block">
+                <p className="text-sm font-bold text-gray-900">Deepak Tetarwal</p>
+                <p className="text-xs text-gray-500">Frontend Developer</p>
+              </div>
+            </a>
+
+            {/* Desktop Navigation */}
+            <div className="hidden md:flex items-center">
+              <div className="flex items-center bg-gray-100/80 rounded-full p-1.5">
+                {navLinks.map((link) => (
+                  <a
+                    key={link.name}
+                    href={link.href}
+                    onClick={(e) => handleClick(e, link.href)}
+                    className={`relative px-4 py-2 rounded-full text-sm font-medium transition-all duration-300 ${
+                      activeSection === link.href.substring(1)
+                        ? 'bg-gray-900 text-white shadow-md'
+                        : 'text-gray-600 hover:text-gray-900 hover:bg-white'
+                    }`}
+                  >
+                    {link.name}
+                  </a>
+                ))}
+              </div>
             </div>
-            <div className="flex items-center space-x-3">
-              <a href="/DeepakTetarwalResume.pdf" className="text-sm px-3 py-2 border rounded-md border-gray-200 hover:border-primary text-secondary hover:text-primary">Resume</a>
-              <button
-                onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
-                aria-label="Toggle theme"
-                className="p-2 rounded-md bg-white border border-gray-200 hover:bg-gray-50"
+
+            {/* Right Actions */}
+            <div className="hidden md:flex items-center gap-3">
+              <a 
+                href="/DeepakTetarwalResume.pdf" 
+                target="_blank"
+                className="group flex items-center gap-2 px-4 py-2.5 bg-white border border-gray-200 rounded-full text-sm font-semibold text-gray-700 hover:border-gray-900 hover:text-gray-900 transition-all shadow-sm"
               >
-                {theme === 'dark' ? (
-                  <svg className="w-5 h-5 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 3v1m0 16v1m8.66-11.34l-.7.7M4.34 17.66l-.7.7M21 12h-1M4 12H3m15.66 4.66l-.7-.7M6.34 6.34l-.7-.7"/></svg>
-                ) : (
-                  <svg className="w-5 h-5 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M20.354 15.354A9 9 0 118.646 3.646 7 7 0 0020.354 15.354z"/></svg>
-                )}
-              </button>
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                </svg>
+                Resume
+              </a>
+              <a 
+                href="#contact"
+                onClick={(e) => handleClick(e, '#contact')}
+                className="flex items-center gap-2 px-5 py-2.5 bg-gray-900 text-white rounded-full text-sm font-semibold hover:bg-black transition-colors shadow-lg shadow-gray-900/20"
+              >
+                Hire Me
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 7l5 5m0 0l-5 5m5-5H6"></path>
+                </svg>
+              </a>
             </div>
-          </div>
-          <div className="-mr-2 flex md:hidden">
+
+            {/* Mobile Menu Button */}
             <button
               onClick={() => setIsOpen(!isOpen)}
-              className="inline-flex items-center justify-center p-2 rounded-md text-secondary hover:text-primary focus:outline-none"
+              className="md:hidden relative w-10 h-10 rounded-xl bg-gray-100 flex items-center justify-center text-gray-700 hover:bg-gray-200 transition-colors"
+              aria-label="Toggle menu"
             >
-              <svg className="h-6 w-6" stroke="currentColor" fill="none" viewBox="0 0 24 24">
-                {isOpen ? (
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
-                ) : (
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 6h16M4 12h16M4 18h16" />
-                )}
-              </svg>
+              <div className="w-5 h-4 flex flex-col justify-between">
+                <span className={`block h-0.5 bg-gray-900 rounded-full transition-all duration-300 ${isOpen ? 'rotate-45 translate-y-1.5' : ''}`}></span>
+                <span className={`block h-0.5 bg-gray-900 rounded-full transition-all duration-300 ${isOpen ? 'opacity-0' : ''}`}></span>
+                <span className={`block h-0.5 bg-gray-900 rounded-full transition-all duration-300 ${isOpen ? '-rotate-45 -translate-y-1.5' : ''}`}></span>
+              </div>
             </button>
           </div>
         </div>
-      </div>
-      {isOpen && (
-        <div className="md:hidden bg-white border-t border-gray-100">
-          <div className="px-2 pt-2 pb-3 space-y-1 sm:px-3">
-            {navLinks.map((link) => (
+
+        {/* Mobile Menu */}
+        <div className={`md:hidden overflow-hidden transition-all duration-300 ${isOpen ? 'max-h-[500px]' : 'max-h-0'}`}>
+          <div className="bg-white border-t border-gray-100 px-4 py-6 space-y-2">
+            {navLinks.map((link, index) => (
               <a
                 key={link.name}
                 href={link.href}
-                className="text-secondary hover:text-primary block px-3 py-2 rounded-md text-base font-medium"
-                onClick={() => setIsOpen(false)}
+                onClick={(e) => handleClick(e, link.href)}
+                className={`flex items-center justify-between p-4 rounded-2xl transition-all ${
+                  activeSection === link.href.substring(1)
+                    ? 'bg-gray-900 text-white'
+                    : 'bg-gray-50 text-gray-700 hover:bg-gray-100'
+                }`}
+                style={{ animationDelay: `${index * 50}ms` }}
               >
-                {link.name}
+                <span className="font-semibold">{link.name}</span>
+                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5l7 7-7 7"></path>
+                </svg>
               </a>
             ))}
-            <div className="border-t mt-2 pt-2 px-3 flex items-center justify-between">
-              <a href="/DeepakTetarwalResume.pdf" className="text-secondary hover:text-primary text-sm">Resume</a>
-              <button
-                onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
-                aria-label="Toggle theme"
-                className="p-2 rounded-md bg-white border border-gray-200"
+            
+            <div className="pt-4 flex gap-3">
+              <a 
+                href="/DeepakTetarwalResume.pdf" 
+                target="_blank"
+                className="flex-1 flex items-center justify-center gap-2 py-3 bg-gray-100 rounded-xl font-semibold text-gray-700"
               >
-                {theme === 'dark' ? (
-                  <svg className="w-5 h-5 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 3v1m0 16v1m8.66-11.34l-.7.7M4.34 17.66l-.7.7M21 12h-1M4 12H3m15.66 4.66l-.7-.7M6.34 6.34l-.7-.7"/></svg>
-                ) : (
-                  <svg className="w-5 h-5 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M20.354 15.354A9 9 0 118.646 3.646 7 7 0 0020.354 15.354z"/></svg>
-                )}
-              </button>
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                </svg>
+                Resume
+              </a>
+              <a 
+                href="#contact"
+                onClick={(e) => handleClick(e, '#contact')}
+                className="flex-1 flex items-center justify-center gap-2 py-3 bg-gray-900 text-white rounded-xl font-semibold"
+              >
+                Hire Me
+              </a>
             </div>
           </div>
         </div>
-      )}
-    </nav>
+      </nav>
+
+      {/* Floating scroll indicator */}
+      <div className={`fixed bottom-8 right-8 z-40 transition-all duration-300 ${scrolled ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4 pointer-events-none'}`}>
+        <button
+          onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+          className="w-12 h-12 rounded-full bg-gray-900 text-white flex items-center justify-center shadow-xl shadow-gray-900/30 hover:scale-110 transition-transform"
+          aria-label="Scroll to top"
+        >
+          <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 10l7-7m0 0l7 7m-7-7v18"></path>
+          </svg>
+        </button>
+      </div>
+    </>
   );
 };
 
