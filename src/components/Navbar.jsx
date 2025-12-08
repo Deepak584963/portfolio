@@ -4,6 +4,7 @@ const Navbar = () => {
   const [isOpen, setIsOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [activeSection, setActiveSection] = useState('home');
+  const [scrollProgress, setScrollProgress] = useState(0);
 
   const navLinks = [
     { name: 'Home', href: '#home' },
@@ -13,10 +14,15 @@ const Navbar = () => {
     { name: 'Contact', href: '#contact' },
   ];
 
-  // Track scroll for navbar background
+  // Track scroll for navbar background and progress
   useEffect(() => {
     const handleScroll = () => {
       setScrolled(window.scrollY > 20);
+      
+      // Calculate scroll progress
+      const totalHeight = document.documentElement.scrollHeight - window.innerHeight;
+      const progress = (window.scrollY / totalHeight) * 100;
+      setScrollProgress(progress);
       
       // Update active section based on scroll position
       const sections = navLinks.map(link => link.href.substring(1));
@@ -45,10 +51,18 @@ const Navbar = () => {
 
   return (
     <>
+      {/* Scroll Progress Bar */}
+      <div className="fixed top-0 left-0 w-full h-1 z-60 bg-transparent">
+        <div 
+          className="h-full bg-linear-to-r from-green-400 to-green-600 transition-all duration-150 ease-out"
+          style={{ width: `${scrollProgress}%` }}
+        ></div>
+      </div>
+      
       <nav className={`fixed w-full z-50 transition-all duration-300 ${
         scrolled 
-          ? 'bg-white/95 shadow-lg shadow-gray-200/50 border-b border-gray-100' 
-          : 'bg-transparent'
+          ? 'bg-white/95 shadow-lg shadow-gray-200/50 border-b border-gray-100 mt-1' 
+          : 'bg-transparent mt-1'
       }`}>
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between h-20">
